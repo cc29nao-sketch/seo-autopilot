@@ -1,0 +1,52 @@
+# 毎週月曜 朝9時(日本時間)に点検し、変更があればプルリクエストを出す。
+# サイトへの反映は、人がプルリクエストを確認して「Merge」したときだけ。
+name: SEO・AI検索 週次点検
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"   # UTC 0:00 = 日本時間 9:00
+  workflow_dispatch: {}   # 手動でも実行できる
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: seo-weekly
+  cancel-in-progress: false
+
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # サイトマップの更新日を git の履歴から取るため
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 必要な部品を入れる
+        run: pip install -r seo-autopilot/requirements.txt
+
+      - name: 点検と改善案づくり
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          SEO_CONFIG: seo-autopilot/seo_config.json
+        run: python seo-autopilot/scripts/run_weekly.py
+
+      - name: プルリクエストを出す
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: seo-autopilot/weekly
+          delete-branch: true
+          commit-message: "SEO週次点検 ${{ github.run_id }}"
+          title: "【確認してください】SEO・AI検索 週次点検"
+          body-path: seo-autopilot/pr_body.md
+          add-paths: |
+            **/*.html
+            **/sitemap.xml
+            seo-autopilot/reports/**

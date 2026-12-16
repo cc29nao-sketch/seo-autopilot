@@ -1,0 +1,21 @@
+{
+  "base_url": "https://cnw2026.com/ai/",
+  "site_dir": "..",
+  "exclude_dirs": [
+    ".git",
+    ".github",
+    "seo-autopilot",
+    "node_modules"
+  ],
+  "sitemap_path": null,
+  "title_max": 50,
+  "description_min": 70,
+  "description_max": 120,
+  "gsc_site_url": "sc-domain:cnw2026.com",
+  "gsc_days": 28,
+  "ai_model": "claude-opus-5-5",
+  "max_ai_title_edits": 3,
+  "visibility_questions": [],
+  "visibility_domain": "cnw2026.com",
+  "skip_link_prefixes": []
+}

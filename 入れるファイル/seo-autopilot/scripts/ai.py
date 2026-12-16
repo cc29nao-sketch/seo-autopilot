@@ -1,0 +1,93 @@
+"""Claude に、点検結果と検索の数字を渡して改善案を作ってもらう。
+
+- title / description の書き換え案(ファイルに反映する。人がプルリクエストで確認)
+- FAQ に足すとよい質問、書くとよい記事のテーマ(提案だけ。ファイルは触らない)
+- AI検索(AIO)の定点観測: 決めた質問をウェブ検索つきで聞き、サイトが引用されたか記録する
+
+ANTHROPIC_API_KEY が無いときは何もしない。
+"""
+import json
+import os
+
+from pydantic import BaseModel
+
+SYSTEM = (
+    "あなたは日本語サイトのSEO担当です。検索で表示されたのにクリックされていない語句と、"
+    "各ページの現在の title・説明文を見て、改善案を出します。"
+    "ページに書かれていないこと(実績・数字・料金・地域)を新しく作ってはいけません。"
+    "誇大な表現(No.1、必ず、絶対 など)は使いません。title は32文字前後、説明文は80〜110文字を目安にします。"
+    "変える理由がはっきりしないページは edits に入れないでください。"
+)
+
+
+class HeadEdit(BaseModel):
+    url: str
+    new_title: str
+    new_description: str
+    reason: str
+
+
+class Suggestions(BaseModel):
+    edits: list[HeadEdit]
+    faq_ideas: list[str]
+    article_ideas: list[str]
+    notes: str
+
+
+def _client():
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        return None
+    import anthropic
+    return anthropic.Anthropic()
+
+
+def suggest(cfg, pages, issues, opportunities):
+    client = _client()
+    if client is None:
+        return None
+    payload = {"pages": pages, "audit_issues": issues[:60], "search_opportunities": opportunities}
+    resp = client.messages.parse(
+        model=cfg.get("ai_model", "claude-opus-5-5"),
+        max_tokens=16000,
+        output_config={"effort": "medium"},
+        system=SYSTEM,
+        messages=[{"role": "user", "content":
+                   "次のデータから、今週の改善案を出してください。edits は最大"
+                   f"{cfg.get('max_ai_title_edits', 3)}件まで。\n\n"
+                   + json.dumps(payload, ensure_ascii=False)}],
+        output_format=Suggestions,
+    )
+    if resp.stop_reason == "refusal" or resp.parsed_output is None:
+        return None
+    out = resp.parsed_output
+    out.edits = out.edits[: cfg.get("max_ai_title_edits", 3)]
+    return out
+
+
+def visibility(cfg):
+    """AI検索の定点観測。質問ごとに、回答の引用元にサイトのドメインが入っていたかを返す。"""
+    client = _client()
+    if client is None or not cfg.get("visibility_questions"):
+        return None
+    domain = cfg.get("visibility_domain", "")
+    results = []
+    for q in cfg["visibility_questions"]:
+        resp = client.messages.create(
+            model=cfg.get("ai_model", "claude-opus-5-5"),
+            max_tokens=4000,
+            output_config={"effort": "low"},
+            tools=[{"type": "web_search_20260318", "name": "web_search", "max_uses": 3,
+                    "user_location": {"type": "approximate", "country": "JP"}}],
+            messages=[{"role": "user", "content": q + "\n日本語で、候補をいくつか出典付きで答えてください。"}],
+        )
+        urls = []
+        for block in resp.content:
+            if block.type == "web_search_tool_result" and isinstance(block.content, list):
+                urls += [r.url for r in block.content if getattr(r, "url", None)]
+            if block.type == "text":
+                for c in (getattr(block, "citations", None) or []):
+                    if getattr(c, "url", None):
+                        urls.append(c.url)
+        results.append({"question": q, "cited": any(domain in u for u in urls),
+                        "sources": sorted(set(urls))[:8]})
+    return results
