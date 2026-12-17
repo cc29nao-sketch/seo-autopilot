@@ -8,6 +8,7 @@
 """
 import argparse
 import json
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -51,7 +52,11 @@ def main():
         vis = ai.visibility(cfg)
 
     after = audit.run(cfg)
+    if cfg.get("hide_search_data", True):
+        for c in head_changes:  # 公開リポジトリでは理由(検索語句・数字が入りうる)を残さない
+            c["reason"] = "検索結果での表示に対してクリックが少ないため(詳しい数字はサーチコンソールで)"
 
+    hide = cfg.get("hide_search_data", True)
     lines = [f"# SEO・AI検索 自動点検レポート {date.today().isoformat()}", "",
              f"対象: {cfg['base_url']}", ""]
     lines += ["## 今週の変更(このプルリクエストに入っているもの)", ""]
@@ -81,6 +86,10 @@ def main():
     lines += ["", "## サーチコンソール", ""]
     if "skipped" in gsc_data:
         lines.append(f"- {gsc_data['skipped']}")
+    elif hide:
+        lines.append(f"- 期間 {gsc_data['period']} の数字を読み、AIの改善案にだけ使いました。")
+        lines.append("- このリポジトリは公開のため、検索語句や数字はここ(プルリクエスト・実行記録)には載せていません。"
+                     "数字はサーチコンソールの画面でご確認ください。")
     else:
         lines.append(f"- 期間: {gsc_data['period']}")
         for pg in sorted(gsc_data["pages"], key=lambda r: -r["impressions"])[:10]:
@@ -111,6 +120,16 @@ def main():
         {"before": before, "after": after, "sitemap_added": sitemap_added, "head_changes": head_changes,
          "visibility": vis}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(report)
+
+    # プルリクエストに入れるファイルの指定を、GitHub Actions に渡す
+    paths = ["*.html", "seo-autopilot/reports/*"]
+    sm = cfg.get("sitemap_path")
+    if sm and (cfg["_site_dir"] / sm).exists():
+        paths.insert(1, (cfg["_site_dir"] / sm).resolve().relative_to(ROOT.parent.resolve()).as_posix())
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a", encoding="utf-8") as f:
+            f.write("add_paths<<EOF\n" + "\n".join(paths) + "\nEOF\n")
 
 
 if __name__ == "__main__":

@@ -32,6 +32,7 @@ jobs:
         run: pip install -r seo-autopilot/requirements.txt
 
       - name: 点検と改善案づくり
+        id: run
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
@@ -46,7 +47,6 @@ jobs:
           commit-message: "SEO週次点検 ${{ github.run_id }}"
           title: "【確認してください】SEO・AI検索 週次点検"
           body-path: seo-autopilot/pr_body.md
-          add-paths: |
-            **/*.html
-            **/sitemap.xml
-            seo-autopilot/reports/**
+          # 対象のファイルは run_weekly.py が設定に合わせて決める
+          # (「*.html」= いちばん上の index.html を含む全階層。サイトマップは設定にあるときだけ)
+          add-paths: ${{ steps.run.outputs.add_paths }}

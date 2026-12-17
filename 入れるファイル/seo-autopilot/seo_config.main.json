@@ -19,5 +19,6 @@
   "visibility_domain": "cnw2026.com",
   "skip_link_prefixes": [
     "/ai/"
-  ]
+  ],
+  "hide_search_data": true
 }

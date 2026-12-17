@@ -46,11 +46,15 @@ def suggest(cfg, pages, issues, opportunities):
     if client is None:
         return None
     payload = {"pages": pages, "audit_issues": issues[:60], "search_opportunities": opportunities}
+    system = SYSTEM
+    if cfg.get("hide_search_data", True):
+        system += ("出力は公開される場所に載ります。reason・notes・faq_ideas・article_ideas に、"
+                   "検索語句そのもの・表示回数・クリック数・クリック率・順位などの数字を書かないでください。")
     resp = client.messages.parse(
         model=cfg.get("ai_model", "claude-opus-5-5"),
         max_tokens=16000,
         output_config={"effort": "medium"},
-        system=SYSTEM,
+        system=system,
         messages=[{"role": "user", "content":
                    "次のデータから、今週の改善案を出してください。edits は最大"
                    f"{cfg.get('max_ai_title_edits', 3)}件まで。\n\n"

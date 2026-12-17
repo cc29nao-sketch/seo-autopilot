@@ -17,5 +17,6 @@
   "max_ai_title_edits": 3,
   "visibility_questions": [],
   "visibility_domain": "cnw2026.com",
-  "skip_link_prefixes": []
+  "skip_link_prefixes": [],
+  "hide_search_data": true
 }
