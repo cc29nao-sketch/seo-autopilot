@@ -20,5 +20,6 @@
   "skip_link_prefixes": [
     "/ai/"
   ],
-  "hide_search_data": true
+  "hide_search_data": true,
+  "sitemap_exclude": []
 }

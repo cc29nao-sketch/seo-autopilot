@@ -136,7 +136,8 @@ def sitemap_issues(cfg, known_urls):
     if not sm_path.exists():
         return [{"url": "", "file": sm, "level": "warn", "code": "sitemap_missing", "message": "sitemap.xml がありません"}]
     listed = {u.strip().rstrip("/") for u in re.findall(r"<loc>(.*?)</loc>", sm_path.read_text(encoding="utf-8"))}
-    indexable = {url_for(cfg, p).rstrip('/') for p in html_files(cfg) if not is_noindex(p) and p.name != '404.html'}
+    indexable = {url_for(cfg, p).rstrip('/') for p in html_files(cfg) if not is_noindex(p) and p.name != '404.html'
+                 and not any(url_for(cfg, p).startswith(x) for x in cfg.get('sitemap_exclude', []))}
     missing = sorted(u for u in indexable if u not in listed)
     if missing:
         return [{"url": "", "file": sm, "level": "warn", "code": "sitemap_incomplete",

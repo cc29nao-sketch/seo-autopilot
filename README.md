@@ -12,7 +12,8 @@
   - いちばん上の `index.html` の変更がプルリクエストに入らない不具合を修正(対象を `*.html` に。サイトマップは設定にあるときだけ対象にします)
   - 公開リポジトリ向けに、サーチコンソールの検索語句・数字をプルリクエスト・レポート・実行記録に載せないようにしました(`hide_search_data`、初期値は「載せない」)
   - サーチコンソールの登録形式(ドメイン形式 / `https://cnw2026.com/` の形式)を自動で見分けます。数字が取れないときも点検は止まりません
-  - 差し替えるファイル: `seo-autopilot/scripts/` の中身と `.github/workflows/seo-weekly.yml`(設定ファイル `seo_config.json` には `"hide_search_data": true` を1行足してください。足さなくても初期値は「載せない」です)
+  - サイトマップにわざと載せていないページは、設定 `sitemap_exclude` にURLを書くと、追加の対象から外せます(例: `["https://cnw2026.com/agent/talent/"]`)
+  - 差し替えるファイル: `seo-autopilot/scripts/` の中身と `.github/workflows/seo-weekly.yml`(設定ファイルの新しい項目 `hide_search_data` と `sitemap_exclude` は、書かなくても初期値で動きます)
 
 ---
 

@@ -27,6 +27,11 @@ def git_lastmod(path: Path) -> str:
     return date.today().isoformat()
 
 
+def sitemap_excluded(cfg, url):
+    """設定 sitemap_exclude に書いたURL(またはその前半)で始まるページは、サイトマップに足さない。"""
+    return any(url.startswith(x) for x in cfg.get("sitemap_exclude", []))
+
+
 def fix_sitemap(cfg):
     """載っていないページを末尾に追加する。既存の行は触らない。追加したURLの一覧を返す。"""
     sm = cfg.get("sitemap_path")
@@ -40,7 +45,7 @@ def fix_sitemap(cfg):
     added, entries = [], []
     for p in html_files(cfg):
         u = url_for(cfg, p)
-        if u.rstrip("/") in listed or p.name == "404.html" or is_noindex(p):
+        if u.rstrip("/") in listed or p.name == "404.html" or is_noindex(p) or sitemap_excluded(cfg, u):
             continue
         added.append(u)
         entries.append(f"  <url>\n    <loc>{html.escape(u)}</loc>\n    <lastmod>{git_lastmod(p)}</lastmod>\n  </url>\n")

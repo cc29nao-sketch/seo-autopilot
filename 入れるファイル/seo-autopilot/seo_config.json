@@ -18,5 +18,6 @@
   "visibility_questions": [],
   "visibility_domain": "cnw2026.com",
   "skip_link_prefixes": [],
-  "hide_search_data": true
+  "hide_search_data": true,
+  "sitemap_exclude": []
 }
