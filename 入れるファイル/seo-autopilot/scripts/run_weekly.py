@@ -104,6 +104,9 @@ def main():
         lines += ["", "書くとよい記事のテーマ:"] + [f"- {a}" for a in sugg.article_ideas]
         if sugg.notes:
             lines += ["", sugg.notes]
+    if ai.ERRORS:
+        lines += ["", "## うまくいかなかったこと(点検とサイトマップの修正は行っています)", ""]
+        lines += [f"- {m}" for m in ai.ERRORS]
     if vis:
         lines += ["", "## AI検索に出ているか(定点観測)", "",
                   "※AIの答えは毎回変わるので、1回の結果より数週間の流れで見てください", ""]

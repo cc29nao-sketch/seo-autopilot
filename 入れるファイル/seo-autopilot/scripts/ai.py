@@ -34,6 +34,25 @@ class Suggestions(BaseModel):
     notes: str
 
 
+ERRORS = []  # このあとレポートに載せる(鍵の誤りなどがあっても点検は止めない)
+
+
+def explain_error(e):
+    name = type(e).__name__
+    text = str(e)
+    if name == "AuthenticationError":
+        return "AIの鍵(ANTHROPIC_API_KEY)が正しくありません。コピーし直して登録し直してください"
+    if name == "PermissionDeniedError":
+        return "AIの鍵に、このモデルを使う権限がありません"
+    if name == "BadRequestError" and ("credit" in text.lower() or "billing" in text.lower()):
+        return "AIの利用残高(クレジット)が足りません。Claude Console の「Billing」で購入してください"
+    if name == "RateLimitError":
+        return "AIの利用回数の上限に一時的に達しました。来週の実行で再度試します"
+    if name in ("APIConnectionError", "APITimeoutError", "InternalServerError", "OverloadedError"):
+        return "AIのサービスにつながりませんでした(一時的な問題の可能性)。来週の実行で再度試します"
+    return f"予期しないエラー({name})"
+
+
 def _client():
     if not os.environ.get("ANTHROPIC_API_KEY"):
         return None
@@ -45,6 +64,14 @@ def suggest(cfg, pages, issues, opportunities):
     client = _client()
     if client is None:
         return None
+    try:
+        return _suggest(client, cfg, pages, issues, opportunities)
+    except Exception as e:
+        ERRORS.append("AIの改善案を作れませんでした: " + explain_error(e))
+        return None
+
+
+def _suggest(client, cfg, pages, issues, opportunities):
     payload = {"pages": pages, "audit_issues": issues[:60], "search_opportunities": opportunities}
     system = SYSTEM
     if cfg.get("hide_search_data", True):
@@ -62,6 +89,7 @@ def suggest(cfg, pages, issues, opportunities):
         output_format=Suggestions,
     )
     if resp.stop_reason == "refusal" or resp.parsed_output is None:
+        ERRORS.append("AIが今回は改善案を出しませんでした(stop_reason: " + str(resp.stop_reason) + ")")
         return None
     out = resp.parsed_output
     out.edits = out.edits[: cfg.get("max_ai_title_edits", 3)]
@@ -76,22 +104,31 @@ def visibility(cfg):
     domain = cfg.get("visibility_domain", "")
     results = []
     for q in cfg["visibility_questions"]:
-        resp = client.messages.create(
-            model=cfg.get("ai_model", "claude-opus-5-5"),
-            max_tokens=4000,
-            output_config={"effort": "low"},
-            tools=[{"type": "web_search_20260318", "name": "web_search", "max_uses": 3,
-                    "user_location": {"type": "approximate", "country": "JP"}}],
-            messages=[{"role": "user", "content": q + "\n日本語で、候補をいくつか出典付きで答えてください。"}],
-        )
-        urls = []
-        for block in resp.content:
-            if block.type == "web_search_tool_result" and isinstance(block.content, list):
-                urls += [r.url for r in block.content if getattr(r, "url", None)]
-            if block.type == "text":
-                for c in (getattr(block, "citations", None) or []):
-                    if getattr(c, "url", None):
-                        urls.append(c.url)
-        results.append({"question": q, "cited": any(domain in u for u in urls),
-                        "sources": sorted(set(urls))[:8]})
-    return results
+        try:
+            results.append(_ask(client, cfg, q, domain))
+        except Exception as e:
+            ERRORS.append(f"AI検索の観測「{q}」ができませんでした: " + explain_error(e))
+            if type(e).__name__ in ("AuthenticationError", "PermissionDeniedError", "BadRequestError"):
+                break  # 鍵や残高の問題なら、残りの質問も同じ結果になる
+    return results or None
+
+
+def _ask(client, cfg, q, domain):
+    resp = client.messages.create(
+        model=cfg.get("ai_model", "claude-opus-5-5"),
+        max_tokens=4000,
+        output_config={"effort": "low"},
+        tools=[{"type": "web_search_20260318", "name": "web_search", "max_uses": 3,
+                "user_location": {"type": "approximate", "country": "JP"}}],
+        messages=[{"role": "user", "content": q + "\n日本語で、候補をいくつか出典付きで答えてください。"}],
+    )
+    urls = []
+    for block in resp.content:
+        if block.type == "web_search_tool_result" and isinstance(block.content, list):
+            urls += [r.url for r in block.content if getattr(r, "url", None)]
+        if block.type == "text":
+            for c in (getattr(block, "citations", None) or []):
+                if getattr(c, "url", None):
+                    urls.append(c.url)
+    return {"question": q, "cited": any(domain in u for u in urls),
+            "sources": sorted(set(urls))[:8]}
