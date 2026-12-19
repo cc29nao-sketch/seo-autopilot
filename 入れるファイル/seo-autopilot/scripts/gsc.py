@@ -51,8 +51,10 @@ def candidate_sites(cfg):
     """設定の gsc_site_url を先に、次にドメイン形式・URL形式(https / www あり)を試す。"""
     host = urlparse(cfg["base_url"]).netloc
     bare = host[4:] if host.startswith("www.") else host
+    base = cfg["base_url"] if cfg["base_url"].endswith("/") else cfg["base_url"] + "/"
+    # 最後の base は「https://example.com/ai/」のように、フォルダ単位で登録したプロパティ用
     cands = [cfg.get("gsc_site_url"), f"sc-domain:{bare}", f"https://{host}/", f"https://www.{bare}/",
-             f"http://{host}/"]
+             f"http://{host}/", base]
     out = []
     for c in cands:
         if c and c not in out:
@@ -79,7 +81,7 @@ def _fetch(cfg, raw):
         if not owned:
             return {"skipped": "サーチコンソールの数字を取れませんでした: このサービスアカウントは、まだどのプロパティにも"
                                "追加されていません。サーチコンソールの「設定→ユーザーと権限」で、サービスアカウントの"
-                               "メールアドレスを「制限付き」で追加してください(反映まで数分かかることがあります)"}
+                               "メールアドレスを「制限付き」で追加してください(反映まで数分かかることがあります。追加画面で「メールアドレスが見つかりませんでした」と出た場合は、作ったばかりのサービスアカウントで起きるGoogle側の不具合なので、数時間〜1日以上おいてもう一度追加してください)"}
         return {"skipped": "サーチコンソールの数字を取れませんでした: 見られるプロパティの中に、このサイトのものが"
                            "ありません。サーチコンソールで、このサイトのプロパティにサービスアカウントを追加したか確認してください"}
 

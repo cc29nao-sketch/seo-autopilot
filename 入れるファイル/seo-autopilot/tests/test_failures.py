@@ -81,6 +81,7 @@ def gsc_mock(service):
 
 r = gsc_mock(svc(owned=["https://cnw2026.com/"])); check("GSC URL形式で登録 → 自動で選ぶ", r.get("site") == "https://cnw2026.com/", r.get("site"))
 r = gsc_mock(svc(owned=["sc-domain:cnw2026.com", "https://cnw2026.com/"])); check("GSC 両方ある → 設定の形式を優先", r.get("site") == "sc-domain:cnw2026.com", r.get("site"))
+r = gsc_mock(svc(owned=["https://cnw2026.com/ai/"])); check("GSC フォルダ単位(/ai/)で登録 → 自動で選ぶ", r.get("site") == "https://cnw2026.com/ai/", r.get("site"))
 r = gsc_mock(svc(owned=[])); check("GSC 権限をまだ付けていない", "どのプロパティにも" in r.get("skipped", ""), r.get("skipped"))
 r = gsc_mock(svc(owned=["https://other.example/"])); check("GSC 別サイトだけ見える", "このサイトのものが" in r.get("skipped", "") and "other" not in r.get("skipped", ""), r.get("skipped"))
 r = gsc_mock(svc(list_err=http_error(403, "Search Console API has not been used in project 1 before or it is disabled. SERVICE_DISABLED")))
