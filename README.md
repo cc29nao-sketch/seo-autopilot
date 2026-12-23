@@ -8,6 +8,11 @@
 
 ## 更新履歴
 
+- 12/23 ご相談の2点を反映しました
+  - AIの提案(FAQ案・記事テーマ・メモ)も、プルリクエスト・レポート・実行記録に中身を載せないようにしました(`hide_ai_suggestions`、初期値は「載せない」。件数だけ書きます)。title・説明文の変更理由も一般的な文に置き換えます。中身を見たいときは、リポジトリを非公開にしてから `false` にしてください
+  - 本体サイト用の設定(`seo_config.main.json`)の `skip_link_prefixes` に `/mobile/`・`/agent/`・`/tonaritabi/` を入れました(別リポジトリのため、リンク点検の対象外にします)
+  - 確認テストを18通りにしました(上の2点を追加)
+  - 差し替えるファイル: `seo-autopilot/scripts/run_weekly.py`・`seo-autopilot/tests/test_failures.py`、本体用は `seo-autopilot/seo_config.main.json`(`hide_ai_suggestions` は書かなくても初期値の「載せない」で動きます)
 - 12/19 御社のご指摘を反映しました
   - いちばん上の `index.html` の変更がプルリクエストに入らない不具合を修正(対象を `*.html` に。サイトマップは設定にあるときだけ対象にします)
   - 公開リポジトリ向けに、サーチコンソールの検索語句・数字をプルリクエスト・レポート・実行記録に載せないようにしました(`hide_search_data`、初期値は「載せない」)

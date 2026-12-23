@@ -89,6 +89,15 @@ check("GSC APIが有効になっていない", "有効になっていません" 
 r = gsc_mock(svc(owned=["https://cnw2026.com/"], query_err=http_error(403, "User does not have sufficient permission")))
 check("GSC 権限不足", "権限がありません" in r.get("skipped", ""), r.get("skipped"))
 
+# ---- AIの提案を公開リポジトリに載せない ----
+import run_weekly  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+_s = SimpleNamespace(faq_ideas=["秘密のFAQ案"], article_ideas=["秘密の記事テーマ"], notes="秘密のメモ")
+_t = "\n".join(run_weekly.ai_section({}, _s))
+check("AI提案 初期値は中身を載せない", "秘密" not in _t and "FAQ案 1件" in _t, _t.splitlines()[-2] if _t else "")
+_t = "\n".join(run_weekly.ai_section({"hide_ai_suggestions": False}, _s))
+check("AI提案 false にすると中身を載せる", "秘密のFAQ案" in _t and "秘密のメモ" in _t, "表示あり")
+
 # ---- AI(本物のSDKに、偽の応答を返す) ----
 import anthropic  # noqa: E402
 import anthropic._base_client as _bc  # noqa: E402

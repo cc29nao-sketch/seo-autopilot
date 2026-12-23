@@ -18,8 +18,12 @@
   "visibility_questions": [],
   "visibility_domain": "cnw2026.com",
   "skip_link_prefixes": [
-    "/ai/"
+    "/ai/",
+    "/mobile/",
+    "/agent/",
+    "/tonaritabi/"
   ],
   "hide_search_data": true,
+  "hide_ai_suggestions": true,
   "sitemap_exclude": []
 }

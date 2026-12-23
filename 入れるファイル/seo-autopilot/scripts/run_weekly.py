@@ -52,7 +52,7 @@ def main():
         vis = ai.visibility(cfg)
 
     after = audit.run(cfg)
-    if cfg.get("hide_search_data", True):
+    if cfg.get("hide_search_data", True) or cfg.get("hide_ai_suggestions", True):
         for c in head_changes:  # 公開リポジトリでは理由(検索語句・数字が入りうる)を残さない
             c["reason"] = "検索結果での表示に対してクリックが少ないため(詳しい数字はサーチコンソールで)"
 
@@ -98,12 +98,7 @@ def main():
             lines += ["", "表示はあるのにクリックが少ない語句:"]
             lines += [f"- 「{o['query']}」 表示 {o['impressions']} / クリック率 {o['ctr']:.1%} / 順位 {o['position']}"
                       for o in opps[:10]]
-    if sugg:
-        lines += ["", "## AIからの提案(ファイルは変えていません。採用するかは人が決めます)", ""]
-        lines += ["FAQに足すとよい質問:"] + [f"- {q}" for q in sugg.faq_ideas]
-        lines += ["", "書くとよい記事のテーマ:"] + [f"- {a}" for a in sugg.article_ideas]
-        if sugg.notes:
-            lines += ["", sugg.notes]
+    lines += ai_section(cfg, sugg)
     if ai.ERRORS:
         lines += ["", "## うまくいかなかったこと(点検とサイトマップの修正は行っています)", ""]
         lines += [f"- {m}" for m in ai.ERRORS]
@@ -133,6 +128,24 @@ def main():
     if out:
         with open(out, "a", encoding="utf-8") as f:
             f.write("add_paths<<EOF\n" + "\n".join(paths) + "\nEOF\n")
+
+
+def ai_section(cfg, sugg):
+    """AIの提案(FAQ案・記事テーマ・メモ)の欄。hide_ai_suggestions が true(初期値)なら件数だけ書く。"""
+    if not sugg:
+        return []
+    lines = ["", "## AIからの提案(ファイルは変えていません。採用するかは人が決めます)", ""]
+    if cfg.get("hide_ai_suggestions", True):
+        lines.append(f"- FAQ案 {len(sugg.faq_ideas)}件・記事テーマ {len(sugg.article_ideas)}件"
+                     + ("・メモ1件" if sugg.notes else "") + "がありますが、このリポジトリは公開のため、"
+                     "提案の中身はここ(プルリクエスト・レポート・実行記録)には載せていません。")
+        lines.append("- 中身を見るときは、リポジトリを非公開にしてから、設定の hide_ai_suggestions を false にしてください。")
+        return lines
+    lines += ["FAQに足すとよい質問:"] + [f"- {q}" for q in sugg.faq_ideas]
+    lines += ["", "書くとよい記事のテーマ:"] + [f"- {a}" for a in sugg.article_ideas]
+    if sugg.notes:
+        lines += ["", sugg.notes]
+    return lines
 
 
 if __name__ == "__main__":
